@@ -1,0 +1,90 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { login, signUp } from "./actions";
+
+const inputStyle =
+  "mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-zinc-900";
+
+export default function LoginPage() {
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [loginState, loginAction, loginPending] = useActionState(login, null);
+  const [signUpState, signUpAction, signUpPending] = useActionState(signUp, null);
+
+  const state = isSignUp ? signUpState : loginState;
+  const pending = loginPending || signUpPending;
+
+  return (
+    <main className="flex flex-1 items-center justify-center bg-zinc-50 p-6 text-zinc-900">
+      <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-6">
+        <h1 className="text-2xl font-semibold">
+          {isSignUp ? "Create your account" : "Log in to Greenlight"}
+        </h1>
+
+        <form action={isSignUp ? signUpAction : loginAction} className="mt-6 space-y-4">
+          {isSignUp && (
+            <label className="block text-sm font-medium">
+              Full name
+              <input
+                name="full_name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                autoComplete="name"
+                required
+                className={inputStyle}
+              />
+            </label>
+          )}
+
+          <label className="block text-sm font-medium">
+            Email
+            <input
+              name="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              required
+              className={inputStyle}
+            />
+          </label>
+
+          <label className="block text-sm font-medium">
+            Password
+            <input
+              name="password"
+              type="password"
+              autoComplete={isSignUp ? "new-password" : "current-password"}
+              required
+              className={inputStyle}
+            />
+          </label>
+
+          {state?.error && (
+            <p role="alert" className="text-sm text-red-700">
+              {state.error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={pending}
+            className="w-full rounded-md bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 disabled:opacity-60"
+          >
+            {pending ? "Please wait..." : isSignUp ? "Sign up" : "Log in"}
+          </button>
+        </form>
+
+        <button
+          type="button"
+          onClick={() => setIsSignUp(!isSignUp)}
+          className="mt-4 text-sm text-green-800 underline"
+        >
+          {isSignUp ? "Already have an account? Log in" : "New here? Create an account"}
+        </button>
+      </div>
+    </main>
+  );
+}
