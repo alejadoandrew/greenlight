@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import TestCaseList from "./test-case-list";
 import NewTestCaseForm from "./new-test-case-form";
+import TestRunList from "./test-run-list";
 
 type ProjectPageProps = { params: Promise<{ id: string }> };
 
@@ -37,6 +38,14 @@ async function ProjectDetails({ params }: ProjectPageProps) {
             <NewTestCaseForm projectId={id} />
       <Suspense fallback={<p>Loading test cases...</p>}>
         <TestCaseList projectId={id} />
+      </Suspense>
+      
+      <h2 className="text-xl font-semibold">Test runs</h2>
+            < Link href={`/projects/${id}/test-runs/new`} className="text-green-800 underline">
+        New test run
+      </Link>
+      <Suspense fallback={<p>Loading test runs...</p>}>
+        <TestRunList projectId={id} />
       </Suspense>
     </>
   );
