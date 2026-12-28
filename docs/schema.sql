@@ -230,7 +230,10 @@ create policy "test_cases: members can read"
   using (public.is_project_member(project_id));
 create policy "test_cases: leads and testers can create"
   on public.test_cases for insert to authenticated
-  with check (public.has_project_role(project_id, array['lead', 'tester']));
+  with check (
+    public.has_project_role(project_id, array['lead', 'tester'])
+    and created_by = (select auth.uid())
+  );
 create policy "test_cases: leads and testers can update"
   on public.test_cases for update to authenticated
   using (public.has_project_role(project_id, array['lead', 'tester']))
@@ -262,7 +265,10 @@ create policy "test_runs: members can read"
   using (public.is_project_member(project_id));
 create policy "test_runs: leads and testers can create"
   on public.test_runs for insert to authenticated
-  with check (public.has_project_role(project_id, array['lead', 'tester']));
+  with check (
+    public.has_project_role(project_id, array['lead', 'tester'])
+    and created_by = (select auth.uid())
+  );
 create policy "test_runs: leads and testers can update"
   on public.test_runs for update to authenticated
   using (public.has_project_role(project_id, array['lead', 'tester']))
