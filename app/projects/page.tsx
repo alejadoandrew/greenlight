@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { logout } from "@/app/login/actions";
+import NewProjectForm from "./new-project-form";
 
 async function CurrentUser() {
   // Wait for a real visitor, because this part is different for each user
@@ -31,6 +32,40 @@ async function CurrentUser() {
   );
 }
 
+async function ProjectList() {
+  // Wait for a real visitor, because each user sees different projects
+  await connection();
+
+  const supabase = await createClient();
+  const { data: projects, error } = await supabase
+    .from("projects")
+    .select("id, name, description")
+    .is("archived_at", null)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Loading projects failed:", error.message);
+    return <p role="alert">Your projects could not be loaded. Please refresh the page.</p>;
+  }
+
+  if (projects.length === 0) {
+    return <p className="text-zinc-600">No projects yet.</p>;
+  }
+
+  return (
+    <ul className="space-y-3">
+      {projects.map((project) => (
+        <li key={project.id} className="rounded-lg border border-zinc-200 bg-white p-4">
+          <h2 className="font-medium">{project.name}</h2>
+          {project.description && (
+            <p className="mt-1 text-sm text-zinc-600">{project.description}</p>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function ProjectsPage() {
   return (
     <main className="flex-1 space-y-4 bg-zinc-50 p-6 text-zinc-900">
@@ -38,6 +73,12 @@ export default function ProjectsPage() {
 
       <Suspense fallback={<p>Loading your profile...</p>}>
         <CurrentUser />
+      </Suspense>
+
+      <NewProjectForm />
+
+      <Suspense fallback={<p>Loading your projects...</p>}>
+        <ProjectList />
       </Suspense>
 
       <form action={logout}>
