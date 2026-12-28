@@ -1,0 +1,311 @@
+-- 1. Profiles: one row per signed-up user
+create table public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  full_name text not null default '',
+  email text not null,
+  created_at timestamptz not null default now()
+);
+
+-- 2. Projects
+create table public.projects (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 1 and 100),
+  description text,
+  created_by uuid not null default auth.uid() references public.profiles (id),
+  archived_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+-- 3. Project members (role lives here, per project)
+create table public.project_members (
+  project_id uuid not null references public.projects (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  role text not null check (role in ('lead', 'tester', 'developer')),
+  added_at timestamptz not null default now(),
+  primary key (project_id, user_id)
+);
+
+-- 4. Test cases
+create table public.test_cases (
+  id uuid primary key default gen_random_uuid(),
+  ref_no bigint generated always as identity unique,
+  project_id uuid not null references public.projects (id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 200),
+  description text,
+  preconditions text,
+  priority text not null default 'medium'
+    check (priority in ('low', 'medium', 'high', 'critical')),
+  test_type text not null default 'functional'
+    check (test_type in ('functional', 'regression', 'smoke', 'integration', 'api', 'uat', 'other')),
+  status text not null default 'draft'
+    check (status in ('draft', 'ready', 'archived')),
+  created_by uuid not null default auth.uid() references public.profiles (id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- 5. Test steps (deferrable unique lets you reorder steps without conflicts)
+create table public.test_steps (
+  id uuid primary key default gen_random_uuid(),
+  test_case_id uuid not null references public.test_cases (id) on delete cascade,
+  step_order int not null check (step_order > 0),
+  action text not null,
+  expected_result text not null,
+  unique (test_case_id, step_order) deferrable initially deferred
+);
+
+-- 6. Test runs
+create table public.test_runs (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.projects (id) on delete cascade,
+  name text not null,
+  build_version text,
+  environment text,
+  status text not null default 'in_progress'
+    check (status in ('in_progress', 'completed')),
+  created_by uuid not null default auth.uid() references public.profiles (id),
+  created_at timestamptz not null default now(),
+  completed_at timestamptz
+);
+
+-- 7. Test results (one per test case per run; history = past runs)
+create table public.test_results (
+  id uuid primary key default gen_random_uuid(),
+  test_run_id uuid not null references public.test_runs (id) on delete cascade,
+  test_case_id uuid not null references public.test_cases (id) on delete restrict,
+  status text not null default 'not_executed'
+    check (status in ('not_executed', 'passed', 'failed', 'blocked')),
+  actual_result text,
+  comment text,
+  executed_by uuid references public.profiles (id),
+  executed_at timestamptz,
+  unique (test_run_id, test_case_id)
+);
+
+-- 8. Defects
+create table public.defects (
+  id uuid primary key default gen_random_uuid(),
+  ref_no bigint generated always as identity unique,
+  project_id uuid not null references public.projects (id) on delete cascade,
+  test_result_id uuid references public.test_results (id) on delete set null,
+  title text not null check (char_length(title) between 1 and 200),
+  description text,
+  steps_to_reproduce text,
+  expected_result text,
+  actual_result text,
+  severity text not null default 'medium'
+    check (severity in ('low', 'medium', 'high', 'critical')),
+  priority text not null default 'medium'
+    check (priority in ('low', 'medium', 'high', 'critical')),
+  status text not null default 'open'
+    check (status in ('open', 'in_progress', 'ready_for_retest', 'closed', 'reopened')),
+  reported_by uuid not null default auth.uid() references public.profiles (id),
+  assigned_to uuid references public.profiles (id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  resolved_at timestamptz
+);
+
+-- Indexes on columns used for filtering and joins
+create index on public.project_members (user_id);
+create index on public.test_cases (project_id);
+create index on public.test_runs (project_id);
+create index on public.test_results (test_case_id);
+create index on public.defects (project_id);
+create index on public.defects (assigned_to);
+create index on public.defects (test_result_id);
+
+-- Keep updated_at current
+create function public.set_updated_at()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+create trigger test_cases_set_updated_at
+  before update on public.test_cases
+  for each row execute function public.set_updated_at();
+
+create trigger defects_set_updated_at
+  before update on public.defects
+  for each row execute function public.set_updated_at();
+
+-- Create a profile automatically when someone signs up
+create function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.profiles (id, email, full_name)
+  values (new.id, new.email, coalesce(new.raw_user_meta_data ->> 'full_name', ''));
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- Make the project creator its Lead automatically
+create function public.add_project_creator()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.project_members (project_id, user_id, role)
+  values (new.id, new.created_by, 'lead');
+  return new;
+end;
+$$;
+
+create trigger on_project_created
+  after insert on public.projects
+  for each row execute function public.add_project_creator();
+
+  -- Helper functions
+create function public.is_project_member(p_project_id uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.project_members
+    where project_id = p_project_id
+      and user_id = (select auth.uid())
+  );
+$$;
+
+create function public.has_project_role(p_project_id uuid, p_roles text[])
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.project_members
+    where project_id = p_project_id
+      and user_id = (select auth.uid())
+      and role = any (p_roles)
+  );
+$$;
+
+-- RLS should already be on (you ticked the box), but be explicit
+alter table public.profiles        enable row level security;
+alter table public.projects        enable row level security;
+alter table public.project_members enable row level security;
+alter table public.test_cases      enable row level security;
+alter table public.test_steps      enable row level security;
+alter table public.test_runs       enable row level security;
+alter table public.test_results    enable row level security;
+alter table public.defects         enable row level security;
+
+-- PROFILES
+create policy "profiles: signed-in users can read"
+  on public.profiles for select to authenticated using (true);
+create policy "profiles: users update their own"
+  on public.profiles for update to authenticated
+  using (id = (select auth.uid())) with check (id = (select auth.uid()));
+
+-- PROJECTS (creator check lets insert-then-return work before the Lead row exists)
+create policy "projects: members can read"
+  on public.projects for select to authenticated
+  using (created_by = (select auth.uid()) or public.is_project_member(id));
+create policy "projects: signed-in users can create"
+  on public.projects for insert to authenticated
+  with check (created_by = (select auth.uid()));
+create policy "projects: leads can update"
+  on public.projects for update to authenticated
+  using (public.has_project_role(id, array['lead']))
+  with check (public.has_project_role(id, array['lead']));
+
+-- PROJECT MEMBERS
+create policy "members: members can read"
+  on public.project_members for select to authenticated
+  using (public.is_project_member(project_id));
+create policy "members: leads can add"
+  on public.project_members for insert to authenticated
+  with check (public.has_project_role(project_id, array['lead']));
+create policy "members: leads can change roles"
+  on public.project_members for update to authenticated
+  using (public.has_project_role(project_id, array['lead']))
+  with check (public.has_project_role(project_id, array['lead']));
+create policy "members: leads can remove"
+  on public.project_members for delete to authenticated
+  using (public.has_project_role(project_id, array['lead']));
+
+-- TEST CASES
+create policy "test_cases: members can read"
+  on public.test_cases for select to authenticated
+  using (public.is_project_member(project_id));
+create policy "test_cases: leads and testers can create"
+  on public.test_cases for insert to authenticated
+  with check (public.has_project_role(project_id, array['lead', 'tester']));
+create policy "test_cases: leads and testers can update"
+  on public.test_cases for update to authenticated
+  using (public.has_project_role(project_id, array['lead', 'tester']))
+  with check (public.has_project_role(project_id, array['lead', 'tester']));
+
+-- TEST STEPS (no project_id column, so check through the parent test case)
+create policy "test_steps: members can read"
+  on public.test_steps for select to authenticated
+  using (exists (
+    select 1 from public.test_cases tc
+    where tc.id = test_case_id and public.is_project_member(tc.project_id)
+  ));
+create policy "test_steps: leads and testers can write"
+  on public.test_steps for all to authenticated
+  using (exists (
+    select 1 from public.test_cases tc
+    where tc.id = test_case_id
+      and public.has_project_role(tc.project_id, array['lead', 'tester'])
+  ))
+  with check (exists (
+    select 1 from public.test_cases tc
+    where tc.id = test_case_id
+      and public.has_project_role(tc.project_id, array['lead', 'tester'])
+  ));
+
+-- TEST RUNS
+create policy "test_runs: members can read"
+  on public.test_runs for select to authenticated
+  using (public.is_project_member(project_id));
+create policy "test_runs: leads and testers can create"
+  on public.test_runs for insert to authenticated
+  with check (public.has_project_role(project_id, array['lead', 'tester']));
+create policy "test_runs: leads and testers can update"
+  on public.test_runs for update to authenticated
+  using (public.has_project_role(project_id, array['lead', 'tester']))
+  with check (public.has_project_role(project_id, array['lead', 'tester']));
+
+-- TEST RESULTS (check through the parent run)
+create policy "test_results: members can read"
+  on public.test_results for select to authenticated
+  using (exists (
+    select 1 from public.test_runs r
+    where r.id = test_run_id and public.is_project_member(r.project_id)
+  ));
+create policy "test_results: leads and testers can create"
+  on public.test_results for insert to authenticated
+  with check (exists (
+    select 1 from public.test_runs r
+    where r.id = test_run_id
+      and public.has_project_role(r.project_id, array['lead', 'tester'])
+  ));
+create policy "test_results: leads and testers can update"
+  on public.test_results for update to authenticated
+  using (exists (
+    select 1 from public.test_runs r
+    where r.id = test_run_id
+      and public.has_project_role(r.project_id, array['lead', 'tester'])
+  ))
+  with check (exists (
+    select 1 from public.test_runs r
+    where r.id = test_run_id
+      and public.has_project_role(r.project_id, array['lead', 'tester'])
+  ));
+
+-- DEFECTS (any member can report and update; developers need to change status)
+create policy "defects: members can read"
+  on public.defects for select to authenticated
+  using (public.is_project_member(project_id));
+create policy "defects: members can report"
+  on public.defects for insert to authenticated
+  with check (
+    public.is_project_member(project_id)
+    and reported_by = (select auth.uid())
+  );
+create policy "defects: members can update"
+  on public.defects for update to authenticated
+  using (public.is_project_member(project_id))
+  with check (public.is_project_member(project_id));
