@@ -284,8 +284,11 @@ create policy "test_results: members can read"
 create policy "test_results: leads and testers can create"
   on public.test_results for insert to authenticated
   with check (exists (
-    select 1 from public.test_runs r
+    select 1
+    from public.test_runs r
+    join public.test_cases tc on tc.project_id = r.project_id
     where r.id = test_run_id
+      and tc.id = test_case_id
       and public.has_project_role(r.project_id, array['lead', 'tester'])
   ));
 create policy "test_results: leads and testers can update"
@@ -315,3 +318,36 @@ create policy "defects: members can update"
   on public.defects for update to authenticated
   using (public.is_project_member(project_id))
   with check (public.is_project_member(project_id));
+
+  create function public.create_test_run(
+  p_project_id uuid,
+  p_name text,
+  p_build_version text,
+  p_environment text,
+  p_test_case_ids uuid[]
+)
+returns uuid language plpgsql security invoker set search_path = '' as $$
+declare
+  v_run_id uuid;
+begin
+  insert into public.test_runs (project_id, name, build_version, environment)
+  values (p_project_id, p_name, p_build_version, p_environment)
+  returning id into v_run_id;
+
+  insert into public.test_results (test_run_id, test_case_id)
+  select v_run_id, tc.id
+  from public.test_cases tc
+  where tc.id = any (p_test_case_ids)
+    and tc.project_id = p_project_id
+    and tc.status <> 'archived';
+
+  if not found then
+    raise exception 'A test run needs at least one test case';
+  end if;
+
+  return v_run_id;
+end;
+$$;
+
+revoke execute on function public.create_test_run from public, anon;
+grant execute on function public.create_test_run to authenticated;
