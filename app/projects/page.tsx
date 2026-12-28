@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { logout } from "@/app/login/actions";
@@ -56,7 +57,11 @@ async function ProjectList() {
     <ul className="space-y-3">
       {projects.map((project) => (
         <li key={project.id} className="rounded-lg border border-zinc-200 bg-white p-4">
-          <h2 className="font-medium">{project.name}</h2>
+            <h2 className="font-medium">
+                < Link href={`/projects/${project.id}`} className="text-green-800 underline">
+                {project.name}
+                </Link>
+            </h2>
           {project.description && (
             <p className="mt-1 text-sm text-zinc-600">{project.description}</p>
           )}
