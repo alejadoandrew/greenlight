@@ -35,6 +35,16 @@ export default function NewTestCaseForm({ projectId }: { projectId: string }) {
           className={inputStyle}
         />
       </label>
+      
+      <label className="block text-sm font-medium">
+        Preconditions (optional)
+        <textarea
+          name="preconditions"
+          defaultValue={state?.preconditions}
+          rows={3}
+          className={inputStyle}
+        />
+      </label>
 
       <label className="block text-sm font-medium">
         Priority

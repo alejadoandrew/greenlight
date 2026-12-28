@@ -9,6 +9,7 @@ export type TestCaseState = {
   error: string;
   title: string;
   description: string;
+  preconditions: string;
   priority: string;
   testType: string;
 } | null;
@@ -20,9 +21,10 @@ export async function createTestCase(
 ): Promise<TestCaseState> {
   const title = String(formData.get("title") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
+  const preconditions = String(formData.get("preconditions") ?? "").trim();
   const priority = String(formData.get("priority") ?? "");
   const testType = String(formData.get("test_type") ?? "");
-  const values = { title, description, priority, testType };
+  const values = { title, description, preconditions, priority, testType };
 
   if (!title || title.length > 200) {
     return { error: "Enter a title of 1 to 200 characters.", ...values };
@@ -37,6 +39,7 @@ export async function createTestCase(
     project_id: projectId,
     title,
     description: description || null,
+    preconditions: preconditions || null,
     priority,
     test_type: testType,
   });

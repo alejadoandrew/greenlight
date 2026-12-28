@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function TestCaseList({ projectId }: { projectId: string }) {
@@ -34,7 +35,14 @@ export default async function TestCaseList({ projectId }: { projectId: string })
           {testCases.map((testCase) => (
             <tr key={testCase.id} className="border-b border-zinc-100 last:border-0">
               <td className="whitespace-nowrap p-3 font-mono">TC-{testCase.ref_no}</td>
-              <td className="p-3">{testCase.title}</td>
+                            <td className="p-3">
+                < Link
+                  href={`/projects/${projectId}/test-cases/${testCase.id}`}
+                  className="text-green-800 underline"
+                >
+                  {testCase.title}
+                </Link>
+              </td>
               <td className="p-3">{testCase.priority}</td>
               <td className="p-3">{testCase.test_type}</td>
               <td className="p-3">{testCase.status}</td>
