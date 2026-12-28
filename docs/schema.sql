@@ -296,11 +296,13 @@ create policy "test_results: leads and testers can update"
   using (exists (
     select 1 from public.test_runs r
     where r.id = test_run_id
+      and r.status = 'in_progress'
       and public.has_project_role(r.project_id, array['lead', 'tester'])
   ))
   with check (exists (
     select 1 from public.test_runs r
     where r.id = test_run_id
+      and r.status = 'in_progress'
       and public.has_project_role(r.project_id, array['lead', 'tester'])
   ));
 
@@ -351,3 +353,31 @@ $$;
 
 revoke execute on function public.create_test_run from public, anon;
 grant execute on function public.create_test_run to authenticated;
+
+-- Testers can only change these columns
+revoke insert, update on public.test_results from anon, authenticated;
+grant insert (test_run_id, test_case_id) on public.test_results to authenticated;
+grant update (status, actual_result, comment) on public.test_results to authenticated;
+
+revoke update on public.test_runs from anon, authenticated;
+grant update (name, build_version, environment, status, completed_at)
+  on public.test_runs to authenticated;
+
+-- The database records who saved a result and when
+create function public.stamp_test_result()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if new.status = 'not_executed' then
+    new.executed_by = null;
+    new.executed_at = null;
+  else
+    new.executed_by = auth.uid();
+    new.executed_at = now();
+  end if;
+  return new;
+end;
+$$;
+
+create trigger test_results_stamp
+  before update on public.test_results
+  for each row execute function public.stamp_test_result();
