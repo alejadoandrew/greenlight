@@ -1,0 +1,1 @@
+export const RESULT_STATUSES = ["not_executed", "passed", "failed", "blocked"];

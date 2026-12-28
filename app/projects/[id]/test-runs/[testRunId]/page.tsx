@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import TestResultList from "./test-result-list";
+import CompleteRunForm from "./complete-run-form";
 
 type TestRunPageProps = { params: Promise<{ id: string; testRunId: string }> };
 
@@ -42,8 +43,14 @@ async function TestRunDetails({ params }: TestRunPageProps) {
 
       <h2 className="text-xl font-semibold">Test cases in this run</h2>
       <Suspense fallback={<p>Loading test cases...</p>}>
-        <TestResultList projectId={id} testRunId={testRunId} />
+                <TestResultList
+          projectId={id}
+          testRunId={testRunId}
+          isCompleted={testRun.status === "completed"}
+        />
       </Suspense>
+
+      {testRun.status === "in_progress" && <CompleteRunForm projectId={id} testRunId={testRunId} />}
     </>
   );
 }

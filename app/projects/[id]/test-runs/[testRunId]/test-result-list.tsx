@@ -1,20 +1,27 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import TestResultForm from "./test-result-form";
 
 // Each result belongs to exactly one test case
 type TestResult = {
   id: string;
   status: string;
+  actual_result: string | null;
   test_cases: { id: string; ref_no: number; title: string; priority: string };
+  profiles: { full_name: string } | null;
 };
 
-type TestResultListProps = { projectId: string; testRunId: string };
+type TestResultListProps = { projectId: string; testRunId: string; isCompleted: boolean };
 
-export default async function TestResultList({ projectId, testRunId }: TestResultListProps) {
+export default async function TestResultList({
+  projectId,
+  testRunId,
+  isCompleted,
+}: TestResultListProps) {
   const supabase = await createClient();
   const { data: results, error } = await supabase
     .from("test_results")
-    .select("id, status, test_cases(id, ref_no, title, priority)")
+    .select("id, status, actual_result, test_cases(id, ref_no, title, priority), profiles(full_name)")
     .eq("test_run_id", testRunId)
     .order("test_cases(ref_no)", { ascending: true })
     .overrideTypes<TestResult[], { merge: false }>();
@@ -33,6 +40,7 @@ export default async function TestResultList({ projectId, testRunId }: TestResul
             <th className="p-3">Title</th>
             <th className="p-3">Priority</th>
             <th className="p-3">Result</th>
+            <th className="p-3">Tested by</th>
           </tr>
         </thead>
         <tbody>
@@ -48,7 +56,23 @@ export default async function TestResultList({ projectId, testRunId }: TestResul
                 </Link>
               </td>
               <td className="p-3">{result.test_cases.priority}</td>
-              <td className="p-3">{result.status.replace("_", " ")}</td>
+              <td className="p-3">
+                                {isCompleted ? (
+                  <>
+                    <p>{result.status.replace("_", " ")}</p>
+                    <p className="whitespace-pre-wrap text-zinc-600">{result.actual_result}</p>
+                  </>
+                ) : (
+                  <TestResultForm
+                    projectId={projectId}
+                    testRunId={testRunId}
+                    resultId={result.id}
+                    status={result.status}
+                    actualResult={result.actual_result}
+                  />
+                )}
+              </td>
+              <td className="p-3">{result.profiles?.full_name ?? "-"}</td>
             </tr>
           ))}
         </tbody>
