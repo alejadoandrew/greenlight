@@ -50,6 +50,9 @@ async function ProjectDetails({ params }: ProjectPageProps) {
       </Suspense>
 
       <h2 className="text-xl font-semibold">Defects</h2>
+      < Link href={`/projects/${id}/defects`} className="text-green-800 underline">
+        Open defect board
+      </Link>
       <Suspense fallback={<p>Loading defects...</p>}>
         <DefectList projectId={id} />
       </Suspense>
