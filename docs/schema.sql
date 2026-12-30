@@ -405,3 +405,22 @@ $$;
 create trigger test_results_stamp
   before update on public.test_results
   for each row execute function public.stamp_test_result();
+
+-- The database records when a defect is closed
+create function public.stamp_defect_resolved()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if new.status <> 'closed' then
+    new.resolved_at = null;
+  elsif old.status <> 'closed' then
+    new.resolved_at = now();
+  else
+    new.resolved_at = old.resolved_at;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger defects_stamp_resolved
+  before update on public.defects
+  for each row execute function public.stamp_defect_resolved();
