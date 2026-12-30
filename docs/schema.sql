@@ -191,9 +191,17 @@ alter table public.test_results    enable row level security;
 alter table public.defects         enable row level security;
 
 -- PROFILES
-create policy "profiles: signed-in users can read"
-  on public.profiles for select to authenticated using (true);
-create policy "profiles: users update their own"
+create policy "profiles: users read their own and teammates"
+  on public.profiles for select to authenticated
+  using (
+    id = (select auth.uid())
+    or exists (
+      select 1 from public.project_members pm
+      where pm.user_id = profiles.id
+        and public.is_project_member(pm.project_id)
+    )
+  );
+  create policy "profiles: users update their own"
   on public.profiles for update to authenticated
   using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
