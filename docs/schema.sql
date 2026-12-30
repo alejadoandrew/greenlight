@@ -500,3 +500,70 @@ $$;
 
 revoke execute on function public.save_draft_test_cases from public, anon;
 grant execute on function public.save_draft_test_cases to authenticated;
+
+
+
+-- Demo accounts: people using these logins can look but never change anything
+create table public.demo_accounts (
+  user_id uuid primary key references public.profiles (id) on delete cascade
+);
+
+alter table public.demo_accounts enable row level security;
+revoke all on public.demo_accounts from anon, authenticated;
+
+create function public.is_demo_account()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.demo_accounts
+    where user_id = (select auth.uid())
+  );
+$$;
+
+revoke execute on function public.is_demo_account from public, anon;
+grant execute on function public.is_demo_account to authenticated;
+
+-- Restrictive rules are checked on top of the normal rules, so both must say yes
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['profiles', 'projects', 'project_members', 'test_cases',
+                           'test_steps', 'test_runs', 'test_results', 'defects'] loop
+    execute format('create policy "demo: cannot add" on public.%I
+      as restrictive for insert to authenticated
+      with check (not (select public.is_demo_account()))', t);
+    execute format('create policy "demo: cannot change" on public.%I
+      as restrictive for update to authenticated
+      using (not (select public.is_demo_account()))', t);
+    execute format('create policy "demo: cannot delete" on public.%I
+      as restrictive for delete to authenticated
+      using (not (select public.is_demo_account()))', t);
+  end loop;
+end;
+$$;
+
+-- Keep the demo login working: its password, email and details cannot change
+create function public.protect_demo_login()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from public.demo_accounts where user_id = old.id) then
+    raise exception 'The demo account cannot be changed';
+  end if;
+  return new;
+end;
+$$;
+
+revoke execute on function public.protect_demo_login from public, anon, authenticated;
+
+create trigger protect_demo_login
+  before update on auth.users
+  for each row
+  when (
+    old.encrypted_password is distinct from new.encrypted_password
+    or old.email is distinct from new.email
+    or old.email_change is distinct from new.email_change
+    or old.phone is distinct from new.phone
+    or old.phone_change is distinct from new.phone_change
+    or old.raw_user_meta_data is distinct from new.raw_user_meta_data
+  )
+  execute function public.protect_demo_login();
