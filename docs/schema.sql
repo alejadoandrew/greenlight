@@ -271,7 +271,10 @@ create policy "test_runs: leads and testers can create"
   );
 create policy "test_runs: leads and testers can update"
   on public.test_runs for update to authenticated
-  using (public.has_project_role(project_id, array['lead', 'tester']))
+  using (
+    status = 'in_progress'
+    and public.has_project_role(project_id, array['lead', 'tester'])
+  )
   with check (public.has_project_role(project_id, array['lead', 'tester']));
 
 -- TEST RESULTS (check through the parent run)
