@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import TestCaseList from "./test-case-list";
 import NewTestCaseForm from "./new-test-case-form";
 import TestRunList from "./test-run-list";
+import DefectList from "./defect-list";
 
 type ProjectPageProps = { params: Promise<{ id: string }> };
 
@@ -33,19 +34,24 @@ async function ProjectDetails({ params }: ProjectPageProps) {
     <>
       <h1 className="text-2xl font-semibold">{project.name}</h1>
       {project.description && <p className="text-zinc-600">{project.description}</p>}
-      
+
       <h2 className="text-xl font-semibold">Test cases</h2>
-            <NewTestCaseForm projectId={id} />
+      <NewTestCaseForm projectId={id} />
       <Suspense fallback={<p>Loading test cases...</p>}>
         <TestCaseList projectId={id} />
       </Suspense>
-      
+
       <h2 className="text-xl font-semibold">Test runs</h2>
-            < Link href={`/projects/${id}/test-runs/new`} className="text-green-800 underline">
+      < Link href={`/projects/${id}/test-runs/new`} className="text-green-800 underline">
         New test run
       </Link>
       <Suspense fallback={<p>Loading test runs...</p>}>
         <TestRunList projectId={id} />
+      </Suspense>
+
+      <h2 className="text-xl font-semibold">Defects</h2>
+      <Suspense fallback={<p>Loading defects...</p>}>
+        <DefectList projectId={id} />
       </Suspense>
     </>
   );
