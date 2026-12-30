@@ -36,6 +36,9 @@ async function ProjectDetails({ params }: ProjectPageProps) {
       {project.description && <p className="text-zinc-600">{project.description}</p>}
 
       <h2 className="text-xl font-semibold">Test cases</h2>
+      < Link href={`/projects/${id}/draft-test-cases`} className="text-green-800 underline">
+        Draft test cases with AI
+      </Link>
       <NewTestCaseForm projectId={id} />
       <Suspense fallback={<p>Loading test cases...</p>}>
         <TestCaseList projectId={id} />

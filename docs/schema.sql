@@ -465,3 +465,38 @@ $$;
 
 revoke execute on function public.claim_ai_request from public, anon;
 grant execute on function public.claim_ai_request to authenticated;
+
+-- Save AI drafts as test cases with their steps, all together or not at all
+create function public.save_draft_test_cases(p_project_id uuid, p_drafts jsonb)
+returns integer language plpgsql security invoker set search_path = '' as $$
+declare
+  v_draft jsonb;
+  v_test_case_id uuid;
+  v_count integer := 0;
+begin
+  for v_draft in select value from jsonb_array_elements(p_drafts) loop
+    insert into public.test_cases
+      (project_id, title, description, preconditions, priority, test_type)
+    values (
+      p_project_id,
+      v_draft ->> 'title',
+      nullif(v_draft ->> 'description', ''),
+      nullif(v_draft ->> 'preconditions', ''),
+      v_draft ->> 'priority',
+      v_draft ->> 'test_type'
+    )
+    returning id into v_test_case_id;
+
+    insert into public.test_steps (test_case_id, step_order, action, expected_result)
+    select v_test_case_id, s.ordinality, s.value ->> 'action', s.value ->> 'expected_result'
+    from jsonb_array_elements(v_draft -> 'steps') with ordinality as s;
+
+    v_count := v_count + 1;
+  end loop;
+
+  return v_count;
+end;
+$$;
+
+revoke execute on function public.save_draft_test_cases from public, anon;
+grant execute on function public.save_draft_test_cases to authenticated;
