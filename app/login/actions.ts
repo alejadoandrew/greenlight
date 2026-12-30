@@ -21,7 +21,7 @@ export async function login(_prev: AuthState, formData: FormData): Promise<AuthS
     return { error: error.message };
   }
 
-  redirect("/projects");
+  redirect("/dashboard");
 }
 
 export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {
@@ -49,7 +49,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     return { error: "Account created, but you need to confirm your email before logging in." };
   }
 
-  redirect("/projects");
+  redirect("/dashboard");
 }
 
 export async function logout() {
