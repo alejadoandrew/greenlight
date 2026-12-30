@@ -287,7 +287,8 @@ create policy "test_results: leads and testers can create"
     select 1
     from public.test_runs r
     join public.test_cases tc on tc.project_id = r.project_id
-    where r.id = test_run_id
+        where r.id = test_run_id
+      and r.status = 'in_progress'
       and tc.id = test_case_id
       and public.has_project_role(r.project_id, array['lead', 'tester'])
   ));
@@ -315,6 +316,17 @@ create policy "defects: members can report"
   with check (
     public.is_project_member(project_id)
     and reported_by = (select auth.uid())
+    and (
+      test_result_id is null
+      or exists (
+        select 1
+        from public.test_results tr
+        join public.test_runs r on r.id = tr.test_run_id
+        where tr.id = defects.test_result_id
+          and r.project_id = defects.project_id
+          and tr.status = 'failed'
+      )
+    )
   );
 create policy "defects: members can update"
   on public.defects for update to authenticated
@@ -362,6 +374,15 @@ grant update (status, actual_result, comment) on public.test_results to authenti
 revoke update on public.test_runs from anon, authenticated;
 grant update (name, build_version, environment, status, completed_at)
   on public.test_runs to authenticated;
+
+-- Members can only send or change these defect columns
+revoke insert, update on public.defects from anon, authenticated;
+grant insert (project_id, test_result_id, title, description, steps_to_reproduce,
+              expected_result, actual_result, severity, priority)
+  on public.defects to authenticated;
+grant update (title, description, steps_to_reproduce, expected_result,
+              actual_result, severity, priority, status, resolved_at)
+  on public.defects to authenticated;
 
 -- The database records who saved a result and when
 create function public.stamp_test_result()
