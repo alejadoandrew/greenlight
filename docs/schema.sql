@@ -432,3 +432,36 @@ $$;
 create trigger defects_stamp_resolved
   before update on public.defects
   for each row execute function public.stamp_defect_resolved();
+
+  -- AI access: one row per person allowed to use the AI feature
+create table public.ai_access (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  daily_limit integer not null default 10 check (daily_limit between 0 and 100),
+  used_on date not null default current_date,
+  used_count integer not null default 0
+);
+
+alter table public.ai_access enable row level security;
+
+create policy "ai_access: users read their own"
+  on public.ai_access for select to authenticated
+  using (user_id = (select auth.uid()));
+
+-- Users can look at their own row but never change it
+revoke all on public.ai_access from anon, authenticated;
+grant select on public.ai_access to authenticated;
+
+-- Count one AI request. Returns how many are left today, or null if refused
+create function public.claim_ai_request()
+returns integer language sql security definer set search_path = '' as $$
+  update public.ai_access
+  set used_count = case when used_on = current_date then used_count + 1 else 1 end,
+      used_on = current_date
+  where user_id = (select auth.uid())
+    and daily_limit > 0
+    and (used_on < current_date or used_count < daily_limit)
+  returning daily_limit - used_count;
+$$;
+
+revoke execute on function public.claim_ai_request from public, anon;
+grant execute on function public.claim_ai_request to authenticated;
