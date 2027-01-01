@@ -23,12 +23,15 @@ const colors: Record<string, string> = {
 // Any value that is not in the list, such as "draft", is gray
 const defaultColor = "bg-zinc-100 text-zinc-700";
 
+// Also used by the result dropdown on the test run page
+export function getColor(value: string) {
+  return colors[value] ?? defaultColor;
+}
+
 export default function Badge({ value }: { value: string }) {
   return (
     <span
-      className={`inline-block rounded-full px-2.5 py-0.5 text-sm font-medium whitespace-nowrap first-letter:uppercase ${
-        colors[value] ?? defaultColor
-      }`}
+      className={`inline-block rounded-full px-2.5 py-0.5 text-sm font-medium whitespace-nowrap first-letter:uppercase ${getColor(value)}`}
     >
       {value.replaceAll("_", " ")}
     </span>

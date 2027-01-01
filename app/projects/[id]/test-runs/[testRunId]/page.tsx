@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import Badge from "@/app/badge";
 import { createClient } from "@/lib/supabase/server";
 import TestResultList from "./test-result-list";
 import CompleteRunForm from "./complete-run-form";
@@ -31,19 +32,22 @@ async function TestRunDetails({ params }: TestRunPageProps) {
 
   return (
     <>
-      < Link href={`/projects/${id}`} className="text-sm text-green-800 underline">
-        Back to project
-      </Link>
-
-      <h1 className="text-2xl font-semibold">{testRun.name}</h1>
-      <p className="text-sm text-zinc-600">
-        Build: {testRun.build_version ?? "-"} | Environment: {testRun.environment ?? "-"} | Status:{" "}
-        {testRun.status.replace("_", " ")}
-      </p>
+      <div>
+        < Link href={`/projects/${id}?tab=runs`} className="text-sm text-green-800 underline">
+          Back to test runs
+        </Link>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="min-w-0 text-2xl font-semibold break-words">{testRun.name}</h1>
+          <Badge value={testRun.status} />
+        </div>
+        <p className="mt-1 text-sm text-zinc-600">
+          Build: {testRun.build_version ?? "-"} | Environment: {testRun.environment ?? "-"}
+        </p>
+      </div>
 
       <h2 className="text-xl font-semibold">Test cases in this run</h2>
       <Suspense fallback={<p>Loading test cases...</p>}>
-                <TestResultList
+        <TestResultList
           projectId={id}
           testRunId={testRunId}
           isCompleted={testRun.status === "completed"}
@@ -57,7 +61,7 @@ async function TestRunDetails({ params }: TestRunPageProps) {
 
 export default function TestRunPage({ params }: TestRunPageProps) {
   return (
-    <main className="flex-1 space-y-4 bg-zinc-50 p-6 text-zinc-900">
+    <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-4 py-6 text-zinc-900 sm:px-6">
       <Suspense fallback={<p>Loading test run...</p>}>
         <TestRunDetails params={params} />
       </Suspense>
