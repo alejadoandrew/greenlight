@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Badge from "@/app/badge";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function TestCaseList({ projectId }: { projectId: string }) {
@@ -20,36 +21,65 @@ export default async function TestCaseList({ projectId }: { projectId: string })
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
-      <table className="w-full text-left text-sm">
-        <thead className="border-b border-zinc-200 text-zinc-600">
-          <tr>
-            <th className="p-3">ID</th>
-            <th className="p-3">Title</th>
-            <th className="p-3">Priority</th>
-            <th className="p-3">Type</th>
-            <th className="p-3">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {testCases.map((testCase) => (
-            <tr key={testCase.id} className="border-b border-zinc-100 last:border-0">
-              <td className="whitespace-nowrap p-3 font-mono">TC-{testCase.ref_no}</td>
-                            <td className="p-3">
-                < Link
-                  href={`/projects/${projectId}/test-cases/${testCase.id}`}
-                  className="text-green-800 underline"
-                >
-                  {testCase.title}
-                </Link>
-              </td>
-              <td className="p-3">{testCase.priority}</td>
-              <td className="p-3">{testCase.test_type}</td>
-              <td className="p-3">{testCase.status}</td>
+    <>
+      {/* Phones: one card for each test case */}
+      <ul className="space-y-3 md:hidden">
+        {testCases.map((testCase) => (
+          <li key={testCase.id} className="rounded-xl border border-zinc-200 bg-white p-4">
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-mono text-sm text-zinc-600">TC-{testCase.ref_no}</span>
+              <Badge value={testCase.status} />
+            </div>
+            < Link
+              href={`/projects/${projectId}/test-cases/${testCase.id}`}
+              className="mt-2 block font-medium break-words text-green-800 underline"
+            >
+              {testCase.title}
+            </Link>
+            <div className="mt-3 flex items-center gap-2 text-sm text-zinc-600">
+              <Badge value={testCase.priority} />
+              {testCase.test_type}
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      {/* Computers: one table row for each test case */}
+      <div className="hidden overflow-x-auto rounded-xl border border-zinc-200 bg-white md:block">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-zinc-200 text-zinc-600">
+            <tr>
+              <th className="px-4 py-3 font-medium">ID</th>
+              <th className="px-4 py-3 font-medium">Title</th>
+              <th className="px-4 py-3 font-medium">Priority</th>
+              <th className="px-4 py-3 font-medium">Type</th>
+              <th className="px-4 py-3 font-medium">Status</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {testCases.map((testCase) => (
+              <tr key={testCase.id} className="border-b border-zinc-200 last:border-0">
+                <td className="font-mono whitespace-nowrap px-4 py-3">TC-{testCase.ref_no}</td>
+                <td className="px-4 py-3">
+                  < Link
+                    href={`/projects/${projectId}/test-cases/${testCase.id}`}
+                    className="font-medium text-green-800 underline"
+                  >
+                    {testCase.title}
+                  </Link>
+                </td>
+                <td className="px-4 py-3">
+                  <Badge value={testCase.priority} />
+                </td>
+                <td className="px-4 py-3">{testCase.test_type}</td>
+                <td className="px-4 py-3">
+                  <Badge value={testCase.status} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
