@@ -28,7 +28,7 @@ export default function MoveDefectForm(props: MoveDefectFormProps) {
           aria-label={`Move BUG-${props.refNo} to`}
           defaultValue=""
           required
-          className="min-w-0 flex-1 rounded-md border border-zinc-300 bg-white px-2 py-1 text-zinc-900"
+          className="h-11 min-w-0 flex-1 rounded-lg border border-zinc-400 bg-white px-2 text-base text-zinc-900 lg:h-9 lg:text-sm"
         >
           <option value="" disabled>
             Move to...
@@ -42,7 +42,7 @@ export default function MoveDefectForm(props: MoveDefectFormProps) {
         <button
           type="submit"
           disabled={pending}
-          className="rounded-md bg-green-700 px-3 py-1 font-medium text-white hover:bg-green-800 disabled:opacity-60"
+          className="h-11 rounded-lg border border-zinc-300 bg-white px-3 font-medium text-zinc-900 hover:bg-zinc-50 disabled:opacity-60 lg:h-9"
         >
           {pending ? "Moving..." : "Move"}
         </button>
