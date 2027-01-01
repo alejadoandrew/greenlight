@@ -24,6 +24,22 @@ export async function login(_prev: AuthState, formData: FormData): Promise<AuthS
   redirect("/dashboard");
 }
 
+// The demo login is public on purpose. The database only lets it look.
+export async function loginAsDemo(): Promise<AuthState> {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({
+    email: "demo@example.com",
+    password: "greenlight-demo",
+  });
+
+  if (error) {
+    console.error("loginAsDemo failed:", error.message);
+    return { error: "The demo is not available right now. Please try again later." };
+  }
+
+  redirect("/dashboard");
+}
+
 export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const fullName = String(formData.get("full_name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
@@ -54,6 +70,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
 
 export async function logout() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  // "local" ends only this session, so other demo visitors stay logged in
+  await supabase.auth.signOut({ scope: "local" });
   redirect("/login");
 }

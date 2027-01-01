@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { login, signUp } from "./actions";
+import { login, loginAsDemo, signUp } from "./actions";
 
 const inputStyle =
   "mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-zinc-900";
@@ -12,9 +12,10 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [loginState, loginAction, loginPending] = useActionState(login, null);
   const [signUpState, signUpAction, signUpPending] = useActionState(signUp, null);
+  const [demoState, demoAction, demoPending] = useActionState(loginAsDemo, null);
 
   const state = isSignUp ? signUpState : loginState;
-  const pending = loginPending || signUpPending;
+  const pending = loginPending || signUpPending || demoPending;
 
   return (
     <main className="flex flex-1 items-center justify-center bg-zinc-50 p-6 text-zinc-900">
@@ -27,7 +28,7 @@ export default function LoginPage() {
           {isSignUp && (
             <label className="block text-sm font-medium">
               Full name
-              <input
+              < input
                 name="full_name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
@@ -40,7 +41,7 @@ export default function LoginPage() {
 
           <label className="block text-sm font-medium">
             Email
-            <input
+            < input
               name="email"
               type="email"
               value={email}
@@ -53,7 +54,7 @@ export default function LoginPage() {
 
           <label className="block text-sm font-medium">
             Password
-            <input
+            < input
               name="password"
               type="password"
               autoComplete={isSignUp ? "new-password" : "current-password"}
@@ -84,6 +85,24 @@ export default function LoginPage() {
         >
           {isSignUp ? "Already have an account? Log in" : "New here? Create an account"}
         </button>
+
+        <form action={demoAction} className="mt-6 space-y-2 border-t border-zinc-200 pt-6">
+          <button
+            type="submit"
+            disabled={pending}
+            className="w-full rounded-md border border-green-700 px-4 py-2 font-medium text-green-800 hover:bg-green-50 disabled:opacity-60"
+          >
+            {demoPending ? "Opening the demo..." : "Try the demo"}
+          </button>
+          <p className="text-sm text-zinc-600">
+            Look around a sample project. No account needed.
+          </p>
+          {demoState?.error && (
+            <p role="alert" className="text-sm text-red-700">
+              {demoState.error}
+            </p>
+          )}
+        </form>
       </div>
     </main>
   );
