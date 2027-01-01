@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Greenlight
 
-## Getting Started
+A QA and test management web app. Plan test cases, record test runs, and track defects in one place, so you know when a release is ready to go.
 
-First, run the development server:
+**Live demo:** https://greenlight-five-peach.vercel.app/login
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Click **Try the demo** to look around a sample project. No account needed. The demo is look only. To create your own projects, sign up for a free account.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+This is a portfolio project. All sample data is made up.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## What it does
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Projects:** each project has its own members, with the role lead, tester, or developer.
+- **Test cases:** title, priority, type, preconditions, and steps with expected results.
+- **Test runs:** pick test cases, record passed, failed, or blocked, then complete the run to lock its results.
+- **Defects:** report a defect from a failed result. The steps and results are filled in for you.
+- **Defect board:** a Kanban board with the columns open, in progress, ready for retest, closed, and reopened.
+- **Dashboard:** open defects by severity and the latest test runs.
+- **AI drafts:** paste a requirement, get draft test cases, and save only the ones you pick. This is limited to approved accounts, so it is not part of the demo.
 
-## Learn More
+## Built with
 
-To learn more about Next.js, take a look at the following resources:
+| Part | Technology |
+|---|---|
+| Web app | Next.js 16, React 19, TypeScript |
+| Styling | Tailwind CSS |
+| Database and login | Supabase (PostgreSQL) |
+| AI | Google Gemini API |
+| Hosting | Vercel, deployed on every push to main |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How access is protected
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Every table uses row level security (RLS), so the database itself decides who can read or change each row.
+- Roles are checked in the database, not only in the app.
+- Completed test runs are locked by a database rule.
+- The demo account is read only. Restrictive RLS policies refuse every change, and a trigger protects its login details.
+- The AI key stays on the server. Each approved user has a daily limit, counted in the database.
 
-## Deploy on Vercel
+The full database setup is in [docs/schema.sql](docs/schema.sql).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Run it on your computer
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+You need Node.js 20.9 or newer and a free Supabase project.
+
+1. Clone this repository and install the packages:
+
+   ```bash
+   npm install
+   ```
+
+2. In the Supabase SQL Editor, run `docs/schema.sql` on a new, empty project.
+
+3. Create a file named `.env.local` in the main folder:
+
+   ```
+   NEXT_PUBLIC_SUPABASE_URL=your-project-url
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+   GEMINI_API_KEY=your-gemini-key
+   ```
+
+   The Gemini key is only needed for AI drafts.
+
+4. Start the app and open http://localhost:3000:
+
+   ```bash
+   npm run dev
+   ```
+
+The **Try the demo** button works only if you create the demo account in your own database.
+
+## Not built yet
+
+- Editing and deleting projects, test cases, and steps
+- Inviting teammates from the app
+- Automated tests
