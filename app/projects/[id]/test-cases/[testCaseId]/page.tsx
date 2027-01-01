@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import Badge from "@/app/badge";
 import { createClient } from "@/lib/supabase/server";
 import TestStepList from "./test-step-list";
 import NewTestStepForm from "./new-test-step-form";
@@ -31,37 +32,47 @@ async function TestCaseDetails({ params }: TestCasePageProps) {
 
   return (
     <>
-      < Link href={`/projects/${id}`} className="text-sm text-green-800 underline">
-        Back to project
-      </Link>
-
-      <h1 className="text-2xl font-semibold">
-        TC-{testCase.ref_no}: {testCase.title}
-      </h1>
-      <p className="text-sm text-zinc-600">
-        Priority: {testCase.priority} | Type: {testCase.test_type} | Status: {testCase.status}
-      </p>
-      {testCase.description && <p>{testCase.description}</p>}
+      <div>
+        < Link href={`/projects/${id}?tab=cases`} className="text-sm text-green-800 underline">
+          Back to test cases
+        </Link>
+        <p className="mt-1 font-mono text-sm text-zinc-600">TC-{testCase.ref_no}</p>
+        <h1 className="text-2xl font-semibold break-words">{testCase.title}</h1>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-zinc-600">
+          <span>
+            Priority <Badge value={testCase.priority} />
+          </span>
+          <span>
+            Type <Badge value={testCase.test_type} />
+          </span>
+          <span>
+            Status <Badge value={testCase.status} />
+          </span>
+        </div>
+      </div>
+      {testCase.description && <p className="max-w-3xl break-words">{testCase.description}</p>}
 
       {testCase.preconditions && (
         <>
           <h2 className="text-xl font-semibold">Preconditions</h2>
-          <p className="whitespace-pre-line">{testCase.preconditions}</p>
+          <p className="max-w-3xl break-words whitespace-pre-line">{testCase.preconditions}</p>
         </>
       )}
-      
+
       <h2 className="text-xl font-semibold">Steps</h2>
       <Suspense fallback={<p>Loading steps...</p>}>
         <TestStepList testCaseId={testCaseId} />
       </Suspense>
-            <NewTestStepForm projectId={id} testCaseId={testCaseId} />
+
+      <h2 className="text-xl font-semibold">Add a step</h2>
+      <NewTestStepForm projectId={id} testCaseId={testCaseId} />
     </>
   );
 }
 
 export default function TestCasePage({ params }: TestCasePageProps) {
   return (
-    <main className="flex-1 space-y-4 bg-zinc-50 p-6 text-zinc-900">
+    <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-4 py-6 text-zinc-900 sm:px-6">
       <Suspense fallback={<p>Loading test case...</p>}>
         <TestCaseDetails params={params} />
       </Suspense>

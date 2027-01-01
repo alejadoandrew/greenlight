@@ -44,7 +44,7 @@ async function DraftTestCases({ params }: DraftPageProps) {
 
 export default function DraftTestCasesPage({ params }: DraftPageProps) {
   return (
-    <main className="flex-1 space-y-4 bg-zinc-50 p-6 text-zinc-900">
+    <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-4 py-6 text-zinc-900 sm:px-6">
       <Suspense fallback={<p>Loading project...</p>}>
         <DraftTestCases params={params} />
       </Suspense>

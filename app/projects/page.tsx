@@ -55,7 +55,7 @@ async function ProjectList() {
   return (
     <ul className="space-y-3">
       {projects.map((project) => (
-        <li key={project.id} className="rounded-lg border border-zinc-200 bg-white p-4">
+        <li key={project.id} className="rounded-xl border border-zinc-200 bg-white p-4">
           <h2 className="font-medium">
             < Link href={`/projects/${project.id}`} className="text-green-800 underline">
               {project.name}

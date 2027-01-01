@@ -11,7 +11,7 @@ export default function DraftForm({ projectId }: { projectId: string }) {
     <>
       <form
         action={formAction}
-        className="max-w-2xl space-y-4 rounded-lg border border-zinc-200 bg-white p-4"
+        className="max-w-2xl space-y-4 rounded-xl border border-zinc-200 bg-white p-4"
       >
         <label className="block text-sm font-medium">
           Requirement
@@ -22,7 +22,7 @@ export default function DraftForm({ projectId }: { projectId: string }) {
             maxLength={4000}
             rows={8}
             required
-            className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-zinc-900"
+            className="mt-1 w-full rounded-lg border border-zinc-400 bg-white px-3 py-2.5 text-base text-zinc-900"
           />
         </label>
 
@@ -40,7 +40,7 @@ export default function DraftForm({ projectId }: { projectId: string }) {
         <button
           type="submit"
           disabled={pending}
-          className="rounded-md bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 disabled:opacity-60"
+          className="h-11 rounded-lg bg-green-700 px-4 font-medium text-white hover:bg-green-800 disabled:opacity-60"
         >
           {pending ? "Drafting..." : "Draft test cases"}
         </button>

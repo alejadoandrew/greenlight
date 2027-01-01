@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { createTestRun } from "./actions";
 
 const inputStyle =
-  "mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-zinc-900";
+  "mt-1 w-full rounded-lg border border-zinc-400 bg-white px-3 py-2.5 text-base text-zinc-900";
 
 type NewTestRunFormProps = {
   projectId: string;
@@ -17,7 +17,7 @@ export default function NewTestRunForm({ projectId, testCases }: NewTestRunFormP
   return (
     <form
       action={formAction}
-      className="max-w-md space-y-4 rounded-lg border border-zinc-200 bg-white p-4"
+      className="max-w-md space-y-4 rounded-xl border border-zinc-200 bg-white p-4"
     >
       <label className="block text-sm font-medium">
         Name
@@ -40,17 +40,20 @@ export default function NewTestRunForm({ projectId, testCases }: NewTestRunFormP
         < input name="environment" defaultValue={state?.environment} className={inputStyle} />
       </label>
 
-      <fieldset className="space-y-2">
+      <fieldset>
         <legend className="text-sm font-medium">Test cases</legend>
         {testCases.map((testCase) => (
-          <label key={testCase.id} className="flex gap-2 text-sm">
+          <label key={testCase.id} className="flex min-h-11 items-center gap-3 py-1 text-sm">
             < input
               type="checkbox"
               name="test_case_ids"
               value={testCase.id}
               defaultChecked={state?.testCaseIds.includes(testCase.id)}
+              className="size-5 shrink-0 accent-green-700"
             />
-            TC-{testCase.ref_no}: {testCase.title}
+            <span className="min-w-0 break-words">
+              TC-{testCase.ref_no}: {testCase.title}
+            </span>
           </label>
         ))}
       </fieldset>
@@ -64,7 +67,7 @@ export default function NewTestRunForm({ projectId, testCases }: NewTestRunFormP
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 disabled:opacity-60"
+        className="h-11 rounded-lg bg-green-700 px-4 font-medium text-white hover:bg-green-800 disabled:opacity-60"
       >
         {pending ? "Creating..." : "Create test run"}
       </button>

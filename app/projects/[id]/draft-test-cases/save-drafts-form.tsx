@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import Badge from "@/app/badge";
 import type { DraftTestCase } from "@/lib/gemini";
 import { saveDrafts } from "./actions";
 
@@ -21,21 +22,22 @@ export default function SaveDraftsForm({ projectId, drafts }: SaveDraftsFormProp
         return (
           <article
             key={index}
-            className="space-y-2 rounded-lg border border-zinc-200 bg-white p-4 text-sm"
+            className="space-y-2 rounded-xl border border-zinc-200 bg-white p-4 text-sm"
           >
-            <label className="flex items-start gap-2 text-base font-semibold">
+            <label className="flex items-start gap-3 text-base font-semibold">
               < input
                 type="checkbox"
                 name="picked"
                 value={value}
                 defaultChecked={state?.picked.includes(value)}
-                className="mt-1.5"
+                className="mt-0.5 size-5 shrink-0 accent-green-700"
               />
               {draft.title}
             </label>
-            <p className="text-zinc-600">
-              Priority: {draft.priority} | Type: {draft.test_type}
-            </p>
+            <div className="flex flex-wrap items-center gap-2 text-zinc-600">
+              Priority <Badge value={draft.priority} />
+              Type <Badge value={draft.test_type} />
+            </div>
             {draft.description && <p>{draft.description}</p>}
             {draft.preconditions && (
               <p className="whitespace-pre-line">Preconditions: {draft.preconditions}</p>
@@ -61,7 +63,7 @@ export default function SaveDraftsForm({ projectId, drafts }: SaveDraftsFormProp
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 disabled:opacity-60"
+        className="h-11 rounded-lg bg-green-700 px-4 font-medium text-white hover:bg-green-800 disabled:opacity-60"
       >
         {pending ? "Saving..." : "Save ticked drafts"}
       </button>

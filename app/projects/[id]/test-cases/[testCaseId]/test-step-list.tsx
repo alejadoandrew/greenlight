@@ -17,26 +17,29 @@ export default async function TestStepList({ testCaseId }: { testCaseId: string 
     return <p className="text-zinc-600">No steps yet.</p>;
   }
 
+  // Phones: action above expected result. Computers: side by side.
   return (
-    <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
-      <table className="w-full text-left text-sm">
-        <thead className="border-b border-zinc-200 text-zinc-600">
-          <tr>
-            <th className="p-3">Step</th>
-            <th className="p-3">Action</th>
-            <th className="p-3">Expected result</th>
-          </tr>
-        </thead>
-        <tbody>
-          {steps.map((step) => (
-            <tr key={step.id} className="border-b border-zinc-100 align-top last:border-0">
-              <td className="p-3 font-mono">{step.step_order}</td>
-              <td className="whitespace-pre-line p-3">{step.action}</td>
-              <td className="whitespace-pre-line p-3">{step.expected_result}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ol className="space-y-3">
+      {steps.map((step) => (
+        <li
+          key={step.id}
+          className="flex gap-3 rounded-xl border border-zinc-200 bg-white p-4 text-sm"
+        >
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-zinc-100 font-medium">
+            {step.step_order}
+          </span>
+          <dl className="grid min-w-0 flex-1 gap-3 break-words sm:grid-cols-2 sm:gap-6">
+            <div>
+              <dt className="text-zinc-600">Action</dt>
+              <dd className="mt-1 text-base whitespace-pre-line">{step.action}</dd>
+            </div>
+            <div>
+              <dt className="text-zinc-600">Expected result</dt>
+              <dd className="mt-1 text-base whitespace-pre-line">{step.expected_result}</dd>
+            </div>
+          </dl>
+        </li>
+      ))}
+    </ol>
   );
 }

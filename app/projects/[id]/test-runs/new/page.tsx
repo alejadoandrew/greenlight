@@ -26,8 +26,8 @@ async function NewTestRun({ params }: NewTestRunPageProps) {
 
   return (
     <>
-      < Link href={`/projects/${id}`} className="text-sm text-green-800 underline">
-        Back to project
+      < Link href={`/projects/${id}?tab=runs`} className="text-sm text-green-800 underline">
+        Back to test runs
       </Link>
       <h1 className="text-2xl font-semibold">New test run</h1>
       {testCases.length === 0 ? (
@@ -41,7 +41,7 @@ async function NewTestRun({ params }: NewTestRunPageProps) {
 
 export default function NewTestRunPage({ params }: NewTestRunPageProps) {
   return (
-    <main className="flex-1 space-y-4 bg-zinc-50 p-6 text-zinc-900">
+    <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-4 py-6 text-zinc-900 sm:px-6">
       <Suspense fallback={<p>Loading test cases...</p>}>
         <NewTestRun params={params} />
       </Suspense>

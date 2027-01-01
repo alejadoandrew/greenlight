@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { login, loginAsDemo, signUp } from "./actions";
 
 const inputStyle =
-  "mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-zinc-900";
+  "mt-1 w-full rounded-lg border border-zinc-400 bg-white px-3 py-2.5 text-base text-zinc-900";
 
 export default function LoginPage() {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -18,9 +18,15 @@ export default function LoginPage() {
   const pending = loginPending || signUpPending || demoPending;
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-zinc-50 p-6 text-zinc-900">
-      <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-6">
-        <h1 className="text-2xl font-semibold">
+    <main className="flex flex-1 items-center justify-center px-4 py-10 text-zinc-900">
+      <div className="w-full max-w-sm rounded-xl border border-zinc-200 bg-white p-6">
+        <span
+          aria-hidden="true"
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-green-800"
+        >
+          <span className="size-4 rounded-full bg-green-300" />
+        </span>
+        <h1 className="mt-4 text-2xl font-semibold">
           {isSignUp ? "Create your account" : "Log in to Greenlight"}
         </h1>
 
@@ -72,7 +78,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={pending}
-            className="w-full rounded-md bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 disabled:opacity-60"
+            className="w-full h-11 rounded-lg bg-green-700 px-4 font-medium text-white hover:bg-green-800 disabled:opacity-60"
           >
             {pending ? "Please wait..." : isSignUp ? "Sign up" : "Log in"}
           </button>
@@ -81,16 +87,16 @@ export default function LoginPage() {
         <button
           type="button"
           onClick={() => setIsSignUp(!isSignUp)}
-          className="mt-4 text-sm text-green-800 underline"
+          className="mt-2 h-11 text-sm text-green-800 underline"
         >
           {isSignUp ? "Already have an account? Log in" : "New here? Create an account"}
         </button>
 
-        <form action={demoAction} className="mt-6 space-y-2 border-t border-zinc-200 pt-6">
+        <form action={demoAction} className="mt-4 space-y-2 border-t border-zinc-200 pt-6">
           <button
             type="submit"
             disabled={pending}
-            className="w-full rounded-md border border-green-700 px-4 py-2 font-medium text-green-800 hover:bg-green-50 disabled:opacity-60"
+            className="h-11 w-full rounded-lg border border-green-700 px-4 font-medium text-green-800 hover:bg-green-50 disabled:opacity-60"
           >
             {demoPending ? "Opening the demo..." : "Try the demo"}
           </button>
