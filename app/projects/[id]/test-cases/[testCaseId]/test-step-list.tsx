@@ -1,10 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
+import TestStepItem from "./test-step-item";
 
-export default async function TestStepList({ testCaseId }: { testCaseId: string }) {
+type TestStepListProps = { projectId: string; testCaseId: string; canEdit: boolean };
+
+export default async function TestStepList({ projectId, testCaseId, canEdit }: TestStepListProps) {
   const supabase = await createClient();
   const { data: steps, error } = await supabase
     .from("test_steps")
-    .select("id, step_order, action, expected_result")
+    .select("id, action, expected_result")
     .eq("test_case_id", testCaseId)
     .order("step_order", { ascending: true });
 
@@ -17,27 +20,25 @@ export default async function TestStepList({ testCaseId }: { testCaseId: string 
     return <p className="text-zinc-600">No steps yet.</p>;
   }
 
-  // Phones: action above expected result. Computers: side by side.
+  // Count the steps here, so the numbers have no gap after a step is deleted
   return (
     <ol className="space-y-3">
-      {steps.map((step) => (
+      {steps.map((step, index) => (
         <li
           key={step.id}
           className="flex gap-3 rounded-xl border border-zinc-200 bg-white p-4 text-sm"
         >
           <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-zinc-100 font-medium">
-            {step.step_order}
+            {index + 1}
           </span>
-          <dl className="grid min-w-0 flex-1 gap-3 break-words sm:grid-cols-2 sm:gap-6">
-            <div>
-              <dt className="text-zinc-600">Action</dt>
-              <dd className="mt-1 text-base whitespace-pre-line">{step.action}</dd>
-            </div>
-            <div>
-              <dt className="text-zinc-600">Expected result</dt>
-              <dd className="mt-1 text-base whitespace-pre-line">{step.expected_result}</dd>
-            </div>
-          </dl>
+          <TestStepItem
+            projectId={projectId}
+            testCaseId={testCaseId}
+            stepId={step.id}
+            action={step.action}
+            expectedResult={step.expected_result}
+            canEdit={canEdit}
+          />
         </li>
       ))}
     </ol>

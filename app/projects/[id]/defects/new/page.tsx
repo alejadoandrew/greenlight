@@ -15,7 +15,7 @@ type FailedResult = {
   test_cases: {
     ref_no: number;
     title: string;
-    test_steps: { step_order: number; action: string; expected_result: string }[];
+    test_steps: { action: string; expected_result: string }[];
   };
   test_runs: { id: string; name: string };
 };
@@ -34,7 +34,7 @@ async function NewDefect({ params, searchParams }: NewDefectPageProps) {
   const { data: result, error } = await supabase
     .from("test_results")
     .select(
-      "actual_result, test_cases(ref_no, title, test_steps(step_order, action, expected_result)), test_runs!inner(id, name)",
+      "actual_result, test_cases(ref_no, title, test_steps(action, expected_result)), test_runs!inner(id, name)",
     )
     .eq("id", testResultId)
     .eq("status", "failed")
@@ -72,8 +72,8 @@ async function NewDefect({ params, searchParams }: NewDefectPageProps) {
         projectId={id}
         testRunId={testRun.id}
         testResultId={testResultId}
-        stepsToReproduce={steps.map((step) => `${step.step_order}. ${step.action}`).join("\n")}
-        expectedResult={steps.map((step) => `${step.step_order}. ${step.expected_result}`).join("\n")}
+        stepsToReproduce={steps.map((step, index) => `${index + 1}. ${step.action}`).join("\n")}
+        expectedResult={steps.map((step, index) => `${index + 1}. ${step.expected_result}`).join("\n")}
         actualResult={result.actual_result ?? ""}
       />
     </>

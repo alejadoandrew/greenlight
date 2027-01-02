@@ -81,7 +81,7 @@ async function TestCaseDetails({ params }: TestCasePageProps) {
 
       <h2 className="text-xl font-semibold">Steps</h2>
       <Suspense fallback={<p>Loading steps...</p>}>
-        <TestStepList testCaseId={testCaseId} />
+        <TestStepList projectId={id} testCaseId={testCaseId} canEdit={canEdit} />
       </Suspense>
 
       {canEdit && (
