@@ -580,3 +580,159 @@ grant update (title, description, preconditions, priority, test_type, status)
 revoke update on public.test_steps from anon, authenticated;
 grant update (step_order, action, expected_result)
   on public.test_steps to authenticated;
+
+  -- Members: people join only through an invitation, and only the role can change
+revoke insert, update on public.project_members from anon, authenticated;
+grant update (role) on public.project_members to authenticated;
+
+-- A project always keeps at least one lead
+create function public.keep_one_lead()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if old.role = 'lead' and (tg_op = 'DELETE' or new.role <> 'lead') then
+    -- Lock the project, so two leads can't step down at the same moment
+    perform 1 from public.projects where id = old.project_id for update;
+
+    -- If the project itself is being deleted, its members may go too
+    if found and not exists (
+      select 1 from public.project_members
+      where project_id = old.project_id
+        and user_id <> old.user_id
+        and role = 'lead'
+    ) then
+      raise exception 'A project needs at least one lead';
+    end if;
+  end if;
+
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$$;
+
+revoke execute on function public.keep_one_lead from public, anon, authenticated;
+
+create trigger members_keep_one_lead
+  before update or delete on public.project_members
+  for each row execute function public.keep_one_lead();
+
+-- Invitations: the id is the secret part of the link, so only leads can read it
+create table public.project_invites (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.projects (id) on delete cascade,
+  role text not null check (role in ('lead', 'tester', 'developer')),
+  created_by uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '7 days',
+  used_by uuid references public.profiles (id) on delete set null,
+  used_at timestamptz
+);
+
+create index on public.project_invites (project_id);
+
+alter table public.project_invites enable row level security;
+
+create policy "invites: leads can read"
+  on public.project_invites for select to authenticated
+  using (public.has_project_role(project_id, array['lead']));
+create policy "invites: leads can create"
+  on public.project_invites for insert to authenticated
+  with check (
+    public.has_project_role(project_id, array['lead'])
+    and created_by = (select auth.uid())
+  );
+create policy "invites: leads can cancel"
+  on public.project_invites for delete to authenticated
+  using (public.has_project_role(project_id, array['lead']));
+create policy "demo: cannot add"
+  on public.project_invites as restrictive for insert to authenticated
+  with check (not (select public.is_demo_account()));
+create policy "demo: cannot delete"
+  on public.project_invites as restrictive for delete to authenticated
+  using (not (select public.is_demo_account()));
+
+-- Leads only choose the project and the role. The database fills in the rest
+revoke all on public.project_invites from anon, authenticated;
+grant select, delete on public.project_invites to authenticated;
+grant insert (project_id, role) on public.project_invites to authenticated;
+
+-- What a logged-in person with the link may see before joining
+create function public.get_invite(p_invite_id uuid)
+returns table (project_name text, role text, invited_by text)
+language sql stable security definer set search_path = '' as $$
+  select p.name, i.role, pr.full_name
+  from public.project_invites i
+  join public.projects p on p.id = i.project_id
+  join public.profiles pr on pr.id = i.created_by
+  where i.id = p_invite_id
+    and i.used_at is null
+    and i.expires_at > now()
+    and p.archived_at is null;
+$$;
+
+revoke execute on function public.get_invite from public, anon;
+grant execute on function public.get_invite to authenticated;
+
+-- Join the project. Returns the project id, or null if the link no longer works
+create function public.accept_invite(p_invite_id uuid)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_project_id uuid;
+  v_role text;
+begin
+  if v_user_id is null or public.is_demo_account() then
+    raise exception 'This account cannot join projects';
+  end if;
+
+  -- Lock the invitation, so two people can't use the same link at once
+  select i.project_id, i.role into v_project_id, v_role
+  from public.project_invites i
+  join public.projects p on p.id = i.project_id
+  where i.id = p_invite_id
+    and i.used_at is null
+    and i.expires_at > now()
+    and p.archived_at is null
+  for update of i;
+
+  if not found then
+    return null;
+  end if;
+
+  insert into public.project_members (project_id, user_id, role)
+  values (v_project_id, v_user_id, v_role)
+  on conflict (project_id, user_id) do nothing;
+
+  -- Someone who is already a member keeps their role and the link stays unused
+  if found then
+    update public.project_invites
+    set used_by = v_user_id, used_at = now()
+    where id = p_invite_id;
+  end if;
+
+  return v_project_id;
+end;
+$$;
+
+revoke execute on function public.accept_invite from public, anon;
+grant execute on function public.accept_invite to authenticated;
+
+-- When someone stops being a lead, cancel the project's unused links,
+-- because that person may still have a copy
+create function public.cancel_unused_invites()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if old.role = 'lead' and (tg_op = 'DELETE' or new.role <> 'lead') then
+    delete from public.project_invites
+    where project_id = old.project_id and used_at is null;
+  end if;
+  return null;
+end;
+$$;
+
+revoke execute on function public.cancel_unused_invites from public, anon, authenticated;
+
+create trigger members_cancel_unused_invites
+  after update or delete on public.project_members
+  for each row execute function public.cancel_unused_invites();
