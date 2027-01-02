@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import { getProjectRole } from "@/lib/project-role";
 import { createClient } from "@/lib/supabase/server";
 import TestCaseList from "./test-case-list";
 import NewTestCasePanel from "./new-test-case-panel";
@@ -36,6 +37,7 @@ async function ProjectDetails({ params, searchParams }: ProjectPageProps) {
     .from("projects")
     .select("name, description")
     .eq("id", id)
+    .is("archived_at", null)
     .maybeSingle();
 
   if (error) {
@@ -47,11 +49,23 @@ async function ProjectDetails({ params, searchParams }: ProjectPageProps) {
     return <p role="alert">Project not found.</p>;
   }
 
+  const role = await getProjectRole(id);
+
   return (
     <>
-      <div>
-        <h1 className="text-2xl font-semibold break-words">{project.name}</h1>
-        {project.description && <p className="mt-1 text-zinc-600">{project.description}</p>}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold break-words">{project.name}</h1>
+          {project.description && <p className="mt-1 text-zinc-600">{project.description}</p>}
+        </div>
+        {role === "lead" && (
+          < Link
+            href={`/projects/${id}/edit`}
+            className="inline-flex h-11 items-center rounded-lg border border-zinc-300 bg-white px-4 font-medium hover:bg-zinc-50"
+          >
+            Edit project
+          </Link>
+        )}
       </div>
 
       <nav aria-label="Project" className="flex gap-5 border-b border-zinc-300">
