@@ -13,6 +13,7 @@ This is a portfolio project. All sample data is made up.
 ## What it does
 
 - **Projects:** each project has its own members, with the role lead, tester, or developer.
+- **Team:** leads invite people with a one-time link, change roles, and remove people. A project always keeps at least one lead.
 - **Test cases:** title, priority, type, preconditions, and steps with expected results. Deleted test cases stay visible in past test runs.
 - **Test runs:** pick test cases, record passed, failed, or blocked, then complete the run to lock its results.
 - **Defects:** report a defect from a failed result. The steps and results are filled in for you.
@@ -35,6 +36,7 @@ This is a portfolio project. All sample data is made up.
 
 - Every table uses row level security (RLS), so the database itself decides who can read or change each row.
 - Roles are checked in the database, not only in the app.
+- Invite links are random, work once, and expire after 7 days. Joining happens in one database function.
 - Completed test runs are locked by a database rule.
 - The demo account is read only. Restrictive RLS policies refuse every change, and a trigger protects its login details.
 - The AI key stays on the server. Each approved user has a daily limit, counted in the database.
@@ -78,6 +80,7 @@ Browser tests open the app and click through it like a user. They cover:
 - Login: the login guard, a wrong password, the demo button, and log out
 - Main screens: the dashboard, a project page, a locked test run, and the defect board
 - The look-only demo: no edit or delete buttons
+- Invitations: the login note, a link that does not work, and no team controls for the demo
 - The phone layout
 
 GitHub Actions runs lint, the build, and all the tests after every push to main. The tests log in with the look-only demo account, so they never change any data.
@@ -90,7 +93,3 @@ npx playwright test
 ```
 
 The tests expect the demo account and its sample project, so on a new database only the tests that need no demo data will pass.
-
-## Not built yet
-
-- Inviting teammates from the app
