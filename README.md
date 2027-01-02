@@ -1,5 +1,7 @@
 # Greenlight
 
+[![Browser tests](https://github.com/alejadoandrew/greenlight/actions/workflows/tests.yml/badge.svg)](https://github.com/alejadoandrew/greenlight/actions/workflows/tests.yml)
+
 A QA and test management web app. Plan test cases, record test runs, and track defects in one place, so you know when a release is ready to go.
 
 **Live demo:** https://greenlight-five-peach.vercel.app/login
@@ -26,6 +28,7 @@ This is a portfolio project. All sample data is made up.
 | Styling | Tailwind CSS |
 | Database and login | Supabase (PostgreSQL) |
 | AI | Google Gemini API |
+| Browser tests | Playwright, run by GitHub Actions |
 | Hosting | Vercel, deployed on every push to main |
 
 ## How access is protected
@@ -68,8 +71,26 @@ You need Node.js 20.9 or newer and a free Supabase project.
 
 The **Try the demo** button works only if you create the demo account in your own database.
 
+## Automated tests
+
+Browser tests open the app and click through it like a user. They cover:
+
+- Login: the login guard, a wrong password, the demo button, and log out
+- Main screens: the dashboard, a project page, a locked test run, and the defect board
+- The phone layout
+
+GitHub Actions runs lint, the build, and all the tests after every push to main. The tests log in with the look-only demo account, so they never change any data.
+
+To run them on your computer, use Node.js 22, 24, or 26. Install the test browser once, then start the tests:
+
+```bash
+npx playwright install chromium
+npx playwright test
+```
+
+The tests expect the demo account and its sample project, so on a new database only the tests that need no demo data will pass.
+
 ## Not built yet
 
 - Editing and deleting projects, test cases, and steps
 - Inviting teammates from the app
-- Automated tests
