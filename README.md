@@ -13,7 +13,7 @@ This is a portfolio project. All sample data is made up.
 ## What it does
 
 - **Projects:** each project has its own members, with the role lead, tester, or developer.
-- **Test cases:** title, priority, type, preconditions, and steps with expected results.
+- **Test cases:** title, priority, type, preconditions, and steps with expected results. Deleted test cases stay visible in past test runs.
 - **Test runs:** pick test cases, record passed, failed, or blocked, then complete the run to lock its results.
 - **Defects:** report a defect from a failed result. The steps and results are filled in for you.
 - **Defect board:** a Kanban board with the columns open, in progress, ready for retest, closed, and reopened.
@@ -77,6 +77,7 @@ Browser tests open the app and click through it like a user. They cover:
 
 - Login: the login guard, a wrong password, the demo button, and log out
 - Main screens: the dashboard, a project page, a locked test run, and the defect board
+- The look-only demo: no edit or delete buttons
 - The phone layout
 
 GitHub Actions runs lint, the build, and all the tests after every push to main. The tests log in with the look-only demo account, so they never change any data.
@@ -92,5 +93,4 @@ The tests expect the demo account and its sample project, so on a new database o
 
 ## Not built yet
 
-- Editing and deleting projects, test cases, and steps
 - Inviting teammates from the app
