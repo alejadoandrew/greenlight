@@ -7,6 +7,8 @@ import TestCaseList from "./test-case-list";
 import NewTestCasePanel from "./new-test-case-panel";
 import TestRunList from "./test-run-list";
 import DefectList from "./defect-list";
+import MemberList from "./team/member-list";
+import InvitePanel from "./team/invite-panel";
 
 type ProjectPageProps = {
   params: Promise<{ id: string }>;
@@ -17,6 +19,7 @@ const TABS = [
   { id: "cases", label: "Test cases" },
   { id: "runs", label: "Test runs" },
   { id: "defects", label: "Defects" },
+  { id: "team", label: "Team" },
 ];
 
 // The green button that links to another page
@@ -114,6 +117,13 @@ async function ProjectDetails({ params, searchParams }: ProjectPageProps) {
             <DefectList projectId={id} />
           </Suspense>
         </>
+      )}
+
+      {currentTab.id === "team" && (
+        <Suspense fallback={<p>Loading the team...</p>}>
+          {role === "lead" && <InvitePanel projectId={id} />}
+          <MemberList projectId={id} isLead={role === "lead"} />
+        </Suspense>
       )}
     </>
   );

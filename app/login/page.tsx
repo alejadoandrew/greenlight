@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { Suspense, useActionState, useState } from "react";
 import { login, loginAsDemo, signUp } from "./actions";
+import InviteNote from "./invite-note";
 
 const inputStyle =
   "mt-1 w-full rounded-lg border border-zinc-400 bg-white px-3 py-2.5 text-base text-zinc-900";
@@ -31,6 +32,10 @@ export default function LoginPage() {
         </h1>
 
         <form action={isSignUp ? signUpAction : loginAction} className="mt-6 space-y-4">
+          <Suspense>
+            <InviteNote />
+          </Suspense>
+
           {isSignUp && (
             <label className="block text-sm font-medium">
               Full name

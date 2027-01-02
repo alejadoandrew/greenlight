@@ -6,6 +6,13 @@ import { createClient } from "@/lib/supabase/server";
 // What the form gets back when something goes wrong
 export type AuthState = { error: string } | null;
 
+// After login, open the invitation the person came from, or else the dashboard.
+// Any other address is ignored, so a bad link can't send people to another site.
+function getNextPage(formData: FormData) {
+  const next = String(formData.get("next") ?? "");
+  return /^\/invite\/[0-9a-f-]{36}$/.test(next) ? next : "/dashboard";
+}
+
 export async function login(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
@@ -21,7 +28,7 @@ export async function login(_prev: AuthState, formData: FormData): Promise<AuthS
     return { error: error.message };
   }
 
-  redirect("/dashboard");
+  redirect(getNextPage(formData));
 }
 
 // The demo login is public on purpose. The database only lets it look.
@@ -65,7 +72,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     return { error: "Account created, but you need to confirm your email before logging in." };
   }
 
-  redirect("/dashboard");
+  redirect(getNextPage(formData));
 }
 
 export async function logout() {
