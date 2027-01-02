@@ -567,3 +567,16 @@ create trigger protect_demo_login
     or old.raw_user_meta_data is distinct from new.raw_user_meta_data
   )
   execute function public.protect_demo_login();
+
+  -- People can only change these columns (never the creator or the project)
+revoke update on public.projects from anon, authenticated;
+grant update (name, description, archived_at)
+  on public.projects to authenticated;
+
+revoke update on public.test_cases from anon, authenticated;
+grant update (title, description, preconditions, priority, test_type, status)
+  on public.test_cases to authenticated;
+
+revoke update on public.test_steps from anon, authenticated;
+grant update (step_order, action, expected_result)
+  on public.test_steps to authenticated;
